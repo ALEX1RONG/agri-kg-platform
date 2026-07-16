@@ -1,0 +1,11 @@
+{
+  "code": "soil",
+  "title": "土壤",
+  "title_full": "土壤传感器 · 土壤墒情",
+  "device_type": "Soil_sensor",
+  "window_label": "24h",
+  "batch_label": "小时批",
+  "sort_ord": 20,
+  "slug": "soil_sensor_fill",
+  "tags": ["fill_frame", "telemetry", "hourly"]
+}

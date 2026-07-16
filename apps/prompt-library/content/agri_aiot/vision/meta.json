@@ -1,0 +1,11 @@
+{
+  "code": "vision",
+  "title": "摄像头视觉",
+  "title_full": "跟踪球机 · 苗情与田间截图",
+  "device_type": "Auto_tracking_PTZ_camera",
+  "window_label": "最新一张图",
+  "batch_label": "日批 04:00",
+  "sort_ord": 50,
+  "slug": "ptz_camera_fill",
+  "tags": ["fill_frame", "vision_language", "snapshot"]
+}

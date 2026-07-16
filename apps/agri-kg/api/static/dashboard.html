@@ -1,0 +1,85 @@
+<!--
+  Purpose: agri-kg knowledge graph dashboard — 3D force layout (trial).
+  Module: apps.agri-kg.static
+  Public: served at GET /dashboard; 2D archive at /dashboard-2d
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>农业知识图谱 · 3D</title>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/3d-force-graph@1.73.3/dist/3d-force-graph.min.js"></script>
+  <link rel="stylesheet" href="/static/dashboard.css" />
+</head>
+<body>
+  <header>
+    <h1>农业知识图谱 · 3D</h1>
+    <a href="/dashboard-2d">回 2D（归档）</a>
+    <a id="adminer-link" href="#" target="_blank" rel="noopener">Adminer →</a>
+    <div class="toolbar">
+      <label class="field">视图
+        <select id="graph-select"></select>
+      </label>
+      <label class="field">地块
+        <select id="plot-select"></select>
+      </label>
+      <button type="button" id="btn-match">运行匹配</button>
+      <button type="button" id="btn-refresh" class="ghost">刷新</button>
+    </div>
+  </header>
+  <main>
+    <aside class="panel">
+      <h2>概览</h2>
+      <div class="stat-grid" id="stats"></div>
+      <h2>标准目录</h2>
+      <table id="catalog-table"><thead><tr><th>用途</th><th>表</th><th>状态</th></tr></thead><tbody></tbody></table>
+      <h2 style="margin-top:16px">层级</h2>
+      <div class="legend" style="flex-direction:column;gap:4px">
+        <span><i style="width:14px;height:14px;background:#22c55e;border-radius:3px"></i> 作物</span>
+        <span><i style="width:12px;height:12px;background:#14b8a6;border-radius:3px"></i> 用途</span>
+        <span><i style="width:10px;height:10px;background:#3b82f6;border-radius:50%"></i> S 阶段 → 子阶段 → 规则</span>
+        <span><i style="width:7px;height:7px;background:#94a3b8;border-radius:50%"></i> 任务 / 规则</span>
+      </div>
+      <h2 style="margin-top:16px">图例</h2>
+      <div class="legend">
+        <span><i style="background:#22c55e"></i>作物</span>
+        <span><i style="background:#14b8a6"></i>用途</span>
+        <span><i style="background:#3b82f6"></i>S0-S5</span>
+        <span><i style="background:#6366f1"></i>监测</span>
+        <span><i style="background:#94a3b8"></i>任务</span>
+        <span><i style="background:#64748b"></i>NORM</span>
+        <span><i style="background:#f59e0b"></i>ADVICE</span>
+        <span><i style="background:#ef4444"></i>ALERT</span>
+      </div>
+      <h2 style="margin-top:16px">规则列表</h2>
+      <table id="rules-table"><thead><tr><th>类型</th><th>阶段</th><th>名称</th></tr></thead><tbody></tbody></table>
+    </aside>
+    <section class="graph-wrap">
+      <div id="graph"></div>
+      <div class="graph-hint">立体节点 · 自动环绕镜头 · 拖拽改角度 · 点击推近特写</div>
+      <div class="graph-shots">
+        <button type="button" id="btn-shot-orbit">环绕</button>
+        <button type="button" id="btn-shot-crane">俯视</button>
+        <button type="button" id="btn-shot-dutch">侧视</button>
+        <button type="button" id="btn-shot-close">特写</button>
+      </div>
+      <div class="graph-tools">
+        <button type="button" id="btn-fit" title="复位相机">⊡</button>
+        <button type="button" id="btn-zoom-in" title="推近">+</button>
+        <button type="button" id="btn-zoom-out" title="拉远">−</button>
+      </div>
+    </section>
+    <aside class="panel">
+      <h2>地块实测（mock TSDB）</h2>
+      <div id="metrics"></div>
+      <h2 style="margin-top:16px">匹配结果</h2>
+      <div id="match-result" class="result-box">选择地块后点击「运行匹配」</div>
+      <h2 style="margin-top:16px">最近决策</h2>
+      <table id="decisions-table"><thead><tr><th>时间</th><th>类型</th><th>地块</th></tr></thead><tbody></tbody></table>
+    </aside>
+  </main>
+  <script type="module" src="/static/dashboard-3d.js"></script>
+</body>
+</html>

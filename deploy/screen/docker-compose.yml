@@ -1,0 +1,192 @@
+# Purpose: test/prod runtime compose for AI Native screen — images only, no source mounts.
+# Module: deploy.screen
+# Public: used on /data/ai_services/ai_native_screen
+
+name: ${COMPOSE_PROJECT_NAME:-ai_native_screen}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      # Subdir required: Postgres refuses initdb on a bare mount point (dotfiles/lost+found).
+      - ${DATA_ROOT}/postgres/data:/var/lib/postgresql/data
+    ports:
+      - "${HOST_DB_PORT}:${POSTGRES_PORT}"
+    networks:
+      - ai_native_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  agri-schema:
+    image: ${IMAGE_AGRI_SCHEMA}
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGHOST: db
+      PGPORT: ${POSTGRES_PORT}
+      AGRI_APPLY_SEED: ${AGRI_APPLY_SEED:-1}
+      MIG_DIR: /migrations
+      SEED_DIR: /seed
+    networks:
+      - ai_native_net
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: ${IMAGE_API}
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      API_PORT: ${API_PORT}
+      BIND_HOST: ${BIND_HOST}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:${POSTGRES_PORT}/${POSTGRES_DB}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      DASHSCOPE_BASE_URL: ${DASHSCOPE_BASE_URL:-}
+      DASHSCOPE_MODEL: ${DASHSCOPE_MODEL:-}
+      QIANWEN_API_KEY: ${QIANWEN_API_KEY:-}
+      OSS_AK: ${OSS_AK:-}
+      OSS_SK: ${OSS_SK:-}
+      OSS_BUCKET: ${OSS_BUCKET:-}
+      OSS_ENDPOINT: ${OSS_ENDPOINT:-}
+      WASTE_SYNC_TOKEN: ${WASTE_SYNC_TOKEN:-}
+    networks:
+      - ai_native_net
+    depends_on:
+      db:
+        condition: service_healthy
+
+  agri-api:
+    image: ${IMAGE_AGRI_API}
+    restart: unless-stopped
+    environment:
+      BIND_HOST: ${BIND_HOST}
+      API_PORT: ${AGRI_API_PORT}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      WEB_PUBLIC_BASE_URL: ${WEB_PUBLIC_BASE_URL}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    networks:
+      - ai_native_net
+    depends_on:
+      db:
+        condition: service_healthy
+      agri-schema:
+        condition: service_completed_successfully
+
+  plib-schema:
+    image: ${IMAGE_PLIB_SCHEMA}
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGHOST: db
+      PGPORT: ${POSTGRES_PORT}
+      PLIB_CONTENT_DIR: /content
+      MIG_DIR: /migrations
+      SEED_PY: /seed/seed_from_content.py
+    networks:
+      - ai_native_net
+    depends_on:
+      db:
+        condition: service_healthy
+
+  plib-api:
+    image: ${IMAGE_PLIB_API}
+    restart: unless-stopped
+    environment:
+      BIND_HOST: ${BIND_HOST}
+      API_PORT: ${PLIB_API_PORT}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    networks:
+      - ai_native_net
+    depends_on:
+      db:
+        condition: service_healthy
+      plib-schema:
+        condition: service_completed_successfully
+
+  # After agri-schema: S007 mirrors agri_meta.plot_link into tc.plot.meta
+  flow-schema:
+    image: ${IMAGE_FLOW_SCHEMA}
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGHOST: db
+      PGPORT: ${POSTGRES_PORT}
+      FLOW_APPLY_SEED: ${FLOW_APPLY_SEED:-1}
+      MIG_DIR: /migrations
+      SEED_DIR: /seed
+    networks:
+      - ai_native_net
+    depends_on:
+      db:
+        condition: service_healthy
+      agri-schema:
+        condition: service_completed_successfully
+
+  flow-api:
+    image: ${IMAGE_FLOW_API}
+    restart: unless-stopped
+    environment:
+      BIND_HOST: ${BIND_HOST}
+      API_PORT: ${FLOW_API_PORT}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    networks:
+      - ai_native_net
+    depends_on:
+      db:
+        condition: service_healthy
+      flow-schema:
+        condition: service_completed_successfully
+
+  web:
+    image: ${IMAGE_WEB}
+    restart: unless-stopped
+    ports:
+      - "${HOST_WEB_PORT}:80"
+    networks:
+      - ai_native_net
+    depends_on:
+      - api
+      - agri-api
+      - plib-api
+      - flow-api
+
+networks:
+  ai_native_net:
+    name: ai_native_net
+    driver: bridge

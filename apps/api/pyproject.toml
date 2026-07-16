@@ -1,0 +1,24 @@
+# Purpose: Python project metadata and locked-runtime dependencies for n17 API.
+# Module: apps.api
+# Public: uv/pip install surface for the API service
+
+[project]
+name = "n17-api"
+version = "0.1.0"
+description = "n17 FastAPI service"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.32.0",
+  "pydantic-settings>=2.6.0",
+  "httpx>=0.28.0",
+  "psycopg[binary]>=3.2.0",
+  "sqlalchemy>=2.0.36",
+  "openai>=1.57.0",
+  "oss2>=2.18.0",
+  "tenacity>=9.0.0",
+  "python-multipart>=0.0.17",
+]
+
+[tool.uv]
+package = false

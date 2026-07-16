@@ -1,0 +1,16 @@
+# Purpose: one-shot flow schema/seed applier (migrations baked in).
+# Module: deploy.postgres
+# Public: image n17/flow-schema
+
+FROM postgres:16-alpine
+
+COPY apps/task-center/db/migrations /migrations
+COPY apps/task-center/db/seed /seed
+COPY deploy/postgres/apply-flow-schema.sh /apply.sh
+RUN chmod +x /apply.sh
+
+ENV MIG_DIR=/migrations \
+    SEED_DIR=/seed \
+    FLOW_APPLY_SEED=1
+
+ENTRYPOINT ["sh", "/apply.sh"]

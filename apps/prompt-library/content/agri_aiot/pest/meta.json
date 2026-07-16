@@ -1,0 +1,11 @@
+{
+  "code": "pest",
+  "title": "虫情",
+  "title_full": "虫情测报 · 虫情监测",
+  "device_type": "Pest_analysis_device",
+  "window_label": "5自然日",
+  "batch_label": "日批 04:00",
+  "sort_ord": 30,
+  "slug": "pest_analysis_fill",
+  "tags": ["fill_frame", "vision_language", "daily"]
+}

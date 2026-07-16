@@ -1,0 +1,11 @@
+{
+  "code": "weather",
+  "title": "气象",
+  "title_full": "气象站 · 田间小气候",
+  "device_type": "Weather_station",
+  "window_label": "24h",
+  "batch_label": "小时批",
+  "sort_ord": 10,
+  "slug": "weather_station_fill",
+  "tags": ["fill_frame", "telemetry", "hourly"]
+}

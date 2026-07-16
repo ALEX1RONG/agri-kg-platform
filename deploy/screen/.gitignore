@@ -1,0 +1,5 @@
+# Purpose: local-only paths for package script — never commit keys.
+# Module: deploy.screen
+secrets/
+*.key
+*.enc

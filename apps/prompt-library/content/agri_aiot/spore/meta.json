@@ -1,0 +1,11 @@
+{
+  "code": "spore",
+  "title": "孢子",
+  "title_full": "孢子捕捉 · 孢子监测",
+  "device_type": "Spore_trap_Device",
+  "window_label": "5自然日",
+  "batch_label": "日批 04:00",
+  "sort_ord": 40,
+  "slug": "spore_trap_fill",
+  "tags": ["fill_frame", "vision_language", "daily"]
+}

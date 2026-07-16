@@ -1,0 +1,3 @@
+MOVED: SQL now lives in db/migrations (DDL) and db/seed (demo data).
+Legacy copies: db/archive/legacy-init/
+Applied by compose service agri-schema via deploy/postgres/apply-agri-schema.sh

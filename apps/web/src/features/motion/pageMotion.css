@@ -1,0 +1,278 @@
+/* Purpose: unified route enter + content reveal + soft loading motion.
+ * Module: apps.web.features.motion
+ * Public: .page-enter, .page-reveal*, .page-loading*, view-transition rules
+ */
+
+:root {
+  --motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-page: 420ms;
+  --motion-reveal: 480ms;
+  --motion-stagger: 55ms;
+}
+
+/* —— Route shell enter (fallback when VT unavailable) —— */
+.page-enter {
+  animation: page-enter var(--motion-page) var(--motion-ease) both;
+  min-height: 100%;
+}
+
+/* When View Transitions handles the morph, keep enter subtle to avoid double-blur */
+@supports (view-transition-name: none) {
+  .page-enter {
+    animation: page-enter-soft 280ms var(--motion-ease) both;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes page-enter-soft {
+  from {
+    opacity: 0.72;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-reveal:has(> .tc-pick) {
+  display: grid;
+  gap: 0.85rem;
+}
+
+/* —— Staggered content reveal (content visible by default; anim enhances) —— */
+.page-reveal > .page-reveal-item,
+.page-reveal > .tc-pick,
+.page-reveal > .tc-card,
+.page-reveal > .tc-filters,
+.page-reveal > .tc-lead,
+.page-reveal > .tc-flow-wrap,
+.page-reveal > .tc-node-pane,
+.page-reveal > .tc-detail-head,
+.page-reveal > .app-link,
+.page-reveal > .shell-card > * {
+  animation: reveal-rise var(--motion-reveal) var(--motion-ease) both;
+}
+
+.page-reveal > .page-reveal-item:nth-child(1),
+.page-reveal > *:nth-child(1) {
+  animation-delay: calc(var(--motion-stagger) * 0);
+}
+.page-reveal > .page-reveal-item:nth-child(2),
+.page-reveal > *:nth-child(2) {
+  animation-delay: calc(var(--motion-stagger) * 1);
+}
+.page-reveal > .page-reveal-item:nth-child(3),
+.page-reveal > *:nth-child(3) {
+  animation-delay: calc(var(--motion-stagger) * 2);
+}
+.page-reveal > .page-reveal-item:nth-child(4),
+.page-reveal > *:nth-child(4) {
+  animation-delay: calc(var(--motion-stagger) * 3);
+}
+.page-reveal > .page-reveal-item:nth-child(5),
+.page-reveal > *:nth-child(5) {
+  animation-delay: calc(var(--motion-stagger) * 4);
+}
+.page-reveal > .page-reveal-item:nth-child(6),
+.page-reveal > *:nth-child(6) {
+  animation-delay: calc(var(--motion-stagger) * 5);
+}
+.page-reveal > .page-reveal-item:nth-child(7),
+.page-reveal > *:nth-child(7) {
+  animation-delay: calc(var(--motion-stagger) * 6);
+}
+.page-reveal > .page-reveal-item:nth-child(8),
+.page-reveal > *:nth-child(8) {
+  animation-delay: calc(var(--motion-stagger) * 7);
+}
+
+@keyframes reveal-rise {
+  from {
+    opacity: 0.2;
+    transform: translateY(10px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* —— Soft loading (cosmic pulse, not hard spinner) —— */
+.page-loading {
+  display: grid;
+  place-items: center;
+  gap: 0.85rem;
+  min-height: 12rem;
+  padding: 2rem 1rem;
+  color: var(--muted, #8b9aab);
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
+}
+
+.page-loading-orb {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.55), transparent 45%),
+    radial-gradient(circle at 50% 55%, rgba(94, 176, 255, 0.45), transparent 60%),
+    radial-gradient(circle at 60% 40%, rgba(61, 190, 163, 0.35), transparent 55%),
+    rgba(20, 28, 40, 0.5);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 0 28px rgba(94, 176, 255, 0.18),
+    inset 0 0 16px rgba(255, 255, 255, 0.06);
+  animation: orb-breathe 1.6s var(--motion-ease) infinite;
+}
+
+.page-loading-bar {
+  width: min(220px, 70vw);
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(120, 145, 170, 0.2);
+  overflow: hidden;
+}
+
+.page-loading-bar > span {
+  display: block;
+  height: 100%;
+  width: 40%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(94, 176, 255, 0.85),
+    rgba(61, 190, 163, 0.75),
+    transparent
+  );
+  animation: bar-sweep 1.35s var(--motion-ease) infinite;
+}
+
+@keyframes orb-breathe {
+  0%,
+  100% {
+    transform: scale(0.92);
+    filter: brightness(0.9);
+  }
+  50% {
+    transform: scale(1.04);
+    filter: brightness(1.15);
+  }
+}
+
+@keyframes bar-sweep {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(280%);
+  }
+}
+
+/* Skeleton tiles while list loads */
+.page-skel {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.page-skel-row {
+  height: 4.5rem;
+  border-radius: 12px;
+  border: 1px solid rgba(120, 145, 170, 0.14);
+  background: linear-gradient(
+    110deg,
+    rgba(22, 32, 48, 0.35) 0%,
+    rgba(40, 55, 75, 0.45) 40%,
+    rgba(22, 32, 48, 0.35) 80%
+  );
+  background-size: 200% 100%;
+  animation: skel-shimmer 1.4s ease-in-out infinite;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03);
+}
+
+.page-skel-row[data-tall="true"] {
+  height: 6.2rem;
+}
+
+@keyframes skel-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+/* —— Cross-document-ish route morph via View Transitions —— */
+@supports (view-transition-name: none) {
+  ::view-transition-old(app-stage) {
+    animation: vt-fade-out 280ms var(--motion-ease) both;
+  }
+  ::view-transition-new(app-stage) {
+    animation: vt-fade-in 400ms var(--motion-ease) both;
+  }
+
+  ::view-transition-group(app-stage) {
+    animation-duration: 400ms;
+  }
+}
+
+.app-stage {
+  view-transition-name: app-stage;
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+    filter: blur(8px);
+    transform: scale(0.988) translateY(-6px);
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: scale(0.985) translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .page-reveal > *,
+  .page-reveal > .page-reveal-item,
+  .page-loading-orb,
+  .page-loading-bar > span,
+  .page-skel-row {
+    animation: none !important;
+  }
+
+  .page-enter,
+  .page-reveal > * {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+
+  @supports (view-transition-name: none) {
+    ::view-transition-old(app-stage),
+    ::view-transition-new(app-stage) {
+      animation: none !important;
+    }
+  }
+}

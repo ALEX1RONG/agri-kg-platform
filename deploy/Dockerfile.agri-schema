@@ -1,0 +1,15 @@
+# Purpose: one-shot agri schema/seed applier (migrations baked in; no host source).
+# Module: deploy.postgres
+# Public: image n17/agri-schema
+
+FROM postgres:16-alpine
+
+COPY apps/agri-kg/db/migrations /migrations
+COPY apps/agri-kg/db/seed /seed
+COPY deploy/postgres/apply-agri-schema.sh /apply.sh
+RUN chmod +x /apply.sh
+
+ENV MIG_DIR=/migrations \
+    SEED_DIR=/seed
+
+ENTRYPOINT ["sh", "/apply.sh"]

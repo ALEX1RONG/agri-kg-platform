@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>农业知识图谱 · 2D（归档）</title>
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <style>
+    :root {
+      --bg: #0c1222;
+      --panel: #151d2e;
+      --panel-border: #243044;
+      --text: #e8edf5;
+      --muted: #8b9bb4;
+      --accent: #3d9a6a;
+      --accent-soft: rgba(61, 154, 106, 0.15);
+      --alert: #e05c5c;
+      --graph-bg: #0a0f18;
+      --graph-grid: rgba(148, 163, 184, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 1.05rem; font-weight: 600; letter-spacing: 0.02em; }
+    header a { color: var(--accent); text-decoration: none; font-size: 0.82rem; opacity: 0.9; }
+    header a:hover { opacity: 1; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-left: auto; }
+    label.field { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted); }
+    select, button {
+      background: #1c2638;
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.84rem;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    select:hover, button:hover { border-color: #3d4f6a; }
+    select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    button { cursor: pointer; background: #1e4d35; border-color: #2a6b4a; color: #dff5ea; }
+    button.ghost { background: #1c2638; border-color: var(--panel-border); color: var(--muted); }
+    main {
+      display: grid;
+      grid-template-columns: 280px 1fr 320px;
+      gap: 0;
+      height: calc(100vh - 53px);
+    }
+    @media (max-width: 1100px) {
+      main { grid-template-columns: 1fr; grid-template-rows: auto 50vh auto; height: auto; }
+    }
+    .panel {
+      background: var(--panel);
+      border-right: 1px solid var(--panel-border);
+      overflow: auto;
+      padding: 14px;
+    }
+    .panel:last-child { border-right: none; border-left: 1px solid var(--panel-border); }
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .graph-wrap {
+      position: relative;
+      background: var(--graph-bg);
+      background-image: radial-gradient(circle at 1px 1px, var(--graph-grid) 1px, transparent 0);
+      background-size: 24px 24px;
+      min-height: 400px;
+    }
+    #graph { width: 100%; height: 100%; min-height: 400px; }
+    .graph-tools {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      gap: 6px;
+      z-index: 2;
+    }
+    .graph-tools button {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      line-height: 1;
+      border-radius: 8px;
+      background: rgba(21, 29, 46, 0.92);
+      backdrop-filter: blur(8px);
+      color: var(--muted);
+    }
+    .graph-tools button:hover { color: var(--text); background: rgba(28, 38, 56, 0.95); }
+    .graph-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      opacity: 0.85;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .stat {
+      background: var(--bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat b { display: block; font-size: 1.35rem; color: #6bc497; font-weight: 600; }
+    .stat span { font-size: 0.68rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    th, td { padding: 6px 4px; border-bottom: 1px solid var(--panel-border); text-align: left; }
+    th { color: var(--muted); font-weight: 500; }
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: 600;
+    }
+    .badge-NORM { background: #3d4a5c; color: #cbd5e1; }
+    .badge-ADVICE { background: #5c4a1a; color: #fde68a; }
+    .badge-ALERT { background: #5c2020; color: #fecaca; }
+    .result-box {
+      background: var(--bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .result-box.alert { border-color: rgba(224, 92, 92, 0.45); background: rgba(224, 92, 92, 0.06); }
+    .metric { display: flex; justify-content: space-between; padding: 4px 0; font-size: 0.82rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 0.72rem; color: var(--muted); }
+    .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+    @media (prefers-reduced-motion: reduce) {
+      select, button { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>农业知识图谱 · 2D</h1><a href="/dashboard" style="color:var(--accent);font-size:0.82rem;margin-left:8px">试 3D →</a>
+    <a id="adminer-link" href="#" target="_blank" rel="noopener">Adminer 查表 →</a>
+    <div class="toolbar">
+      <label class="field">视图
+        <select id="graph-select"></select>
+      </label>
+      <label class="field">地块
+        <select id="plot-select"></select>
+      </label>
+      <button id="btn-match">运行匹配</button>
+      <button id="btn-refresh" class="ghost">刷新</button>
+    </div>
+  </header>
+  <main>
+    <aside class="panel">
+      <h2>概览</h2>
+      <div class="stat-grid" id="stats"></div>
+      <h2>标准目录</h2>
+      <table id="catalog-table"><thead><tr><th>用途</th><th>表</th><th>状态</th></tr></thead><tbody></tbody></table>
+      <h2 style="margin-top:16px">层级</h2>
+      <div class="legend" style="flex-direction:column;gap:4px">
+        <span><i style="width:14px;height:14px;background:#dcfce7;border:1px solid #22c55e;border-radius:3px"></i> 作物（最大）</span>
+        <span><i style="width:12px;height:12px;background:#ccfbf1;border:1px solid #14b8a6;border-radius:3px"></i> 用途</span>
+        <span><i style="width:10px;height:10px;background:#dbeafe;border:1px solid #3b82f6;border-radius:50%"></i> S0–S5 → 子阶段(VE-R6) → 规则</span>
+        <span><i style="width:7px;height:7px;background:#94a3b8;border-radius:50%"></i> 任务 / 规则（最小）</span>
+      </div>
+      <h2 style="margin-top:16px">图例</h2>
+      <div class="legend">
+        <span><i style="background:#dcfce7;border:1px solid #22c55e"></i>作物</span>
+        <span><i style="background:#ccfbf1;border:1px solid #14b8a6"></i>用途</span>
+        <span><i style="background:#dbeafe;border:1px solid #3b82f6"></i>S0-S5</span>
+        <span><i style="background:#e0e7ff;border:1px solid #6366f1"></i>监测子阶段</span>
+        <span><i style="background:#94a3b8"></i>农事任务</span>
+        <span><i style="background:#64748b"></i>NORM</span>
+        <span><i style="background:#f59e0b"></i>ADVICE</span>
+        <span><i style="background:#ef4444"></i>ALERT</span>
+      </div>
+      <h2 style="margin-top:16px">规则列表</h2>
+      <table id="rules-table"><thead><tr><th>类型</th><th>阶段</th><th>名称</th></tr></thead><tbody></tbody></table>
+    </aside>
+    <section class="graph-wrap">
+      <div id="graph"></div>
+      <div class="graph-hint">滚轮缩放 · 拖拽平移 · 点击高亮 · 大=上级 小=下级</div>
+      <div class="graph-tools">
+        <button id="btn-fit" title="适应画布">⊡</button>
+        <button id="btn-zoom-in" title="放大">+</button>
+        <button id="btn-zoom-out" title="缩小">−</button>
+      </div>
+    </section>
+    <aside class="panel">
+      <h2>地块实测（mock TSDB）</h2>
+      <div id="metrics"></div>
+      <h2 style="margin-top:16px">匹配结果</h2>
+      <div id="match-result" class="result-box">选择地块后点击「运行匹配」</div>
+      <h2 style="margin-top:16px">最近决策</h2>
+      <table id="decisions-table"><thead><tr><th>时间</th><th>类型</th><th>地块</th></tr></thead><tbody></tbody></table>
+    </aside>
+  </main>
+  <script>
+    const ADMINER_PORT = "18081";
+    document.getElementById("adminer-link").href = `${location.protocol}//${location.hostname}:${ADMINER_PORT}`;
+
+    const USE_LABELS = { CORN_GRAIN: "籽粒", CORN_SILAGE: "青贮", CORN_FRESH: "鲜食" };
+
+    let network = null;
+    let nodeDataset = null;
+    let edgeDataset = null;
+    let graphSnapshot = { nodes: [], edges: [] };
+    let overview = { graph_views: [], plots: [] };
+
+    /** 层级尺寸：拉大层级倍率，但中层/叶子保持可读，不靠整体缩小 */
+    const HIERARCHY = {
+      crop:            { level: 0, size: 78, mass: 14, fontSize: 18, margin: 18, borderWidth: 3.5 },
+      use:             { level: 1, size: 58, mass: 8,  fontSize: 15, margin: 14, borderWidth: 2.5 },
+      mgmt_stage:      { level: 2, size: 40, mass: 3,  fontSize: 13, margin: 10, borderWidth: 1.5 },
+      moisture_stage:  { level: 3, size: 34, mass: 2.5, fontSize: 12, margin: 8,  borderWidth: 1.5 },
+      task:            { level: 3, size: 20, mass: 1.5, fontSize: 10, margin: 4, borderWidth: 0 },
+      NORM:            { level: 4, size: 16, mass: 0.8, fontSize: 9, margin: 0, borderWidth: 1 },
+      ADVICE:          { level: 4, size: 18, mass: 0.9, fontSize: 9, margin: 0, borderWidth: 1 },
+      ALERT:           { level: 4, size: 20, mass: 1,   fontSize: 9, margin: 0, borderWidth: 1.5 },
+    };
+
+    const EDGE_WIDTH_BY_LEVEL = [2.8, 2.2, 1.8, 1.35, 1, 0.65];
+
+    let nodeLevelMap = {};
+
+    const groupStyles = {
+      crop: {
+        shape: "box",
+        color: {
+          background: "#dcfce7", border: "#22c55e",
+          highlight: { background: "#bbf7d0", border: "#16a34a" },
+          hover: { background: "#ecfdf5", border: "#4ade80" },
+        },
+        font: { color: "#14532d", face: "PingFang SC", bold: true, strokeWidth: 0 },
+        shadow: { enabled: true, color: "rgba(0,0,0,0.12)", size: 10, x: 0, y: 2 },
+      },
+      use: {
+        shape: "box",
+        color: {
+          background: "#ccfbf1", border: "#14b8a6",
+          highlight: { background: "#99f6e4", border: "#0d9488" },
+          hover: { background: "#f0fdfa", border: "#2dd4bf" },
+        },
+        font: { color: "#115e59", bold: true, strokeWidth: 0 },
+        shadow: { enabled: true, color: "rgba(0,0,0,0.1)", size: 8, x: 0, y: 2 },
+      },
+      mgmt_stage: {
+        shape: "ellipse",
+        color: {
+          background: "#dbeafe", border: "#3b82f6",
+          highlight: { background: "#bfdbfe", border: "#2563eb" },
+          hover: { background: "#eff6ff", border: "#60a5fa" },
+        },
+        font: { color: "#1e3a8a", bold: true, strokeWidth: 0 },
+      },
+      moisture_stage: {
+        shape: "ellipse",
+        color: {
+          background: "#e0e7ff", border: "#6366f1",
+          highlight: { background: "#c7d2fe", border: "#4f46e5" },
+          hover: { background: "#eef2ff", border: "#818cf8" },
+        },
+        font: { color: "#3730a3", bold: true, strokeWidth: 0 },
+      },
+      task: {
+        shape: "dot",
+        color: {
+          background: "#94a3b8", border: "#475569",
+          highlight: { background: "#64748b", border: "#334155" },
+        },
+        font: {
+          color: "#f8fafc", size: 10, align: "left",
+          background: "rgba(30,41,59,0.88)", strokeWidth: 0,
+        },
+      },
+      NORM: {
+        shape: "dot",
+        color: {
+          background: "#64748b", border: "#475569",
+          highlight: { background: "#475569", border: "#334155" },
+        },
+        font: {
+          color: "#f1f5f9", size: 9,
+          background: "rgba(51,65,85,0.9)", strokeWidth: 0,
+        },
+      },
+      ADVICE: {
+        shape: "dot",
+        color: {
+          background: "#f59e0b", border: "#b45309",
+          highlight: { background: "#d97706", border: "#92400e" },
+        },
+        font: {
+          color: "#fffbeb", size: 9,
+          background: "rgba(146,64,14,0.92)", strokeWidth: 0,
+        },
+      },
+      ALERT: {
+        shape: "dot",
+        color: {
+          background: "#ef4444", border: "#b91c1c",
+          highlight: { background: "#dc2626", border: "#991b1b" },
+        },
+        font: {
+          color: "#ffffff", size: 9,
+          background: "rgba(127,29,29,0.92)", strokeWidth: 0,
+        },
+      },
+    };
+
+    const networkOptions = {
+      physics: {
+        enabled: true,
+        solver: "forceAtlas2Based",
+        forceAtlas2Based: {
+          gravitationalConstant: -22,
+          centralGravity: 0.025,
+          springLength: 72,
+          springConstant: 0.09,
+          damping: 0.62,
+          avoidOverlap: 0.35,
+        },
+        stabilization: { iterations: 200, updateInterval: 20, fit: true },
+      },
+      interaction: {
+        hover: true,
+        tooltipDelay: 80,
+        hideEdgesOnDrag: false,
+        zoomView: true,
+        dragView: true,
+        navigationButtons: false,
+        keyboard: { enabled: false },
+      },
+      edges: {
+        smooth: { type: "dynamic", roundness: 0.35 },
+        color: { color: "rgba(148,163,184,0.55)", highlight: "rgba(203,213,225,0.9)", hover: "rgba(186,230,253,0.75)", inherit: false },
+        width: 1,
+        selectionWidth: 2,
+        hoverWidth: 1.5,
+        arrows: { to: { enabled: true, scaleFactor: 0.55, type: "arrow" } },
+        font: { size: 10, color: "rgba(203,213,225,0.85)", strokeWidth: 0, align: "middle" },
+      },
+      nodes: {
+        borderWidthSelected: 2.5,
+        chosen: {
+          node(values, _id, selected) {
+            if (selected) {
+              values.shadow = true;
+              values.shadowSize = 12;
+              values.shadowColor = "rgba(148,163,184,0.35)";
+            }
+          },
+        },
+      },
+      layout: { improvedLayout: true },
+    };
+
+    async function api(path) {
+      const r = await fetch(path);
+      if (!r.ok) throw new Error(await r.text());
+      return r.json();
+    }
+
+    function buildGraphSelect(views) {
+      const sel = document.getElementById("graph-select");
+      const crop = views.find(v => v.node_id === "CORN");
+      const uses = views.filter(v => v.node_type === "use");
+      let html = `<option value="CORN">${crop ? crop.node_name + " · 全貌" : "玉米 · 全貌"}</option>`;
+      if (uses.length) {
+        html += `<optgroup label="玉米">`;
+        uses.forEach(u => {
+          html += `<option value="${u.node_id}">${u.node_name}</option>`;
+        });
+        html += `</optgroup>`;
+      }
+      sel.innerHTML = html;
+    }
+
+    function renderStats(stats) {
+      document.getElementById("stats").innerHTML = `
+        <div class="stat"><b>${stats.uses ?? 0}</b><span>用途</span></div>
+        <div class="stat"><b>${stats.mgmt_stages ?? 0}</b><span>S0-S5</span></div>
+        <div class="stat"><b>${stats.moisture_stages ?? 0}</b><span>监测子阶段</span></div>
+        <div class="stat"><b>${stats.tasks ?? 0}</b><span>农事任务</span></div>
+        <div class="stat"><b>${stats.rules ?? 0}</b><span>匹配规则</span></div>
+      `;
+    }
+
+    function prepNodes(rawNodes) {
+      nodeLevelMap = {};
+      return rawNodes.map(n => {
+        const style = groupStyles[n.group] || groupStyles.mgmt_stage;
+        const h = HIERARCHY[n.group] || HIERARCHY.mgmt_stage;
+        nodeLevelMap[n.id] = h.level;
+
+        const label = n.group === "task" && n.label.length > 8
+          ? n.label.slice(0, 7) + "…"
+          : n.label;
+
+        const merged = {
+          ...style,
+          ...n,
+          label,
+          level: h.level,
+          size: h.size,
+          mass: h.mass,
+          margin: h.margin,
+          borderWidth: h.borderWidth,
+          opacity: 1,
+          font: {
+            ...(style.font || {}),
+            size: h.fontSize,
+            bold: h.level <= 1 ? true : (style.font?.bold || false),
+          },
+        };
+
+        // 顶层 box 加宽，中层保持正常尺寸
+        if (h.level <= 1 && style.shape === "box") {
+          merged.widthConstraint = { minimum: h.size * 2.4, maximum: h.size * 3.6 };
+        } else if (h.level === 2 && style.shape === "box") {
+          merged.widthConstraint = { minimum: h.size * 2, maximum: h.size * 2.8 };
+        }
+        return merged;
+      });
+    }
+
+    function edgeWidthFor(e) {
+      if (e.label === "→") return 0.65;
+      if (e.label === "任务") return 0.85;
+      if (["NORM", "ADVICE", "ALERT"].includes(e.label)) return 0.7;
+      const fromLv = nodeLevelMap[e.from] ?? 5;
+      const toLv = nodeLevelMap[e.to] ?? 5;
+      const minLv = Math.min(fromLv, toLv);
+      return EDGE_WIDTH_BY_LEVEL[minLv] ?? 1;
+    }
+
+    function prepEdges(rawEdges) {
+      return rawEdges.map(e => ({
+        ...e,
+        width: edgeWidthFor(e),
+        color: e.color || undefined,
+        dashes: e.dashes ?? false,
+      }));
+    }
+
+    function getNeighborhood(nodeId) {
+      const activeNodes = new Set([nodeId]);
+      const activeEdges = new Set();
+      graphSnapshot.edges.forEach(e => {
+        const key = e.id || `${e.from}|${e.to}|${e.label || ""}`;
+        if (e.from === nodeId || e.to === nodeId) {
+          activeEdges.add(key);
+          activeNodes.add(e.from);
+          activeNodes.add(e.to);
+        }
+      });
+      return { activeNodes, activeEdges };
+    }
+
+    function applyFocus(nodeId) {
+      if (!nodeDataset || !edgeDataset) return;
+      const { activeNodes, activeEdges } = getNeighborhood(nodeId);
+      nodeDataset.update(graphSnapshot.nodes.map(n => ({
+        id: n.id,
+        opacity: activeNodes.has(n.id) ? 1 : 0.14,
+      })));
+      edgeDataset.update(graphSnapshot.edges.map(e => {
+        const key = e.id || `${e.from}|${e.to}|${e.label || ""}`;
+        const lit = activeEdges.has(key);
+        return {
+          id: key,
+          opacity: lit ? 0.95 : 0.07,
+          width: lit ? edgeWidthFor(e) * 1.35 : 0.35,
+          color: lit
+            ? { color: "rgba(186,230,253,0.75)", highlight: "rgba(224,242,254,0.95)" }
+            : { color: "rgba(51,65,85,0.2)" },
+        };
+      }));
+    }
+
+    function resetFocus() {
+      if (!nodeDataset || !edgeDataset) return;
+      nodeDataset.update(graphSnapshot.nodes.map(n => ({ id: n.id, opacity: 1 })));
+      edgeDataset.update(graphSnapshot.edges.map(e => ({
+        id: e.id || `${e.from}|${e.to}|${e.label || ""}`,
+        opacity: 1,
+        width: edgeWidthFor(e),
+        color: { color: "rgba(100,116,139,0.45)", highlight: "rgba(148,163,184,0.85)" },
+      })));
+    }
+
+    function bindNetworkEvents() {
+      network.on("selectNode", params => {
+        if (params.nodes.length === 1) applyFocus(params.nodes[0]);
+      });
+      network.on("deselectNode", resetFocus);
+      network.on("click", params => {
+        if (!params.nodes.length) resetFocus();
+      });
+      network.once("stabilizationIterationsDone", () => {
+        network.setOptions({ physics: { enabled: false } });
+        network.fit({ animation: { duration: 450, easingFunction: "easeInOutQuad" }, padding: 28 });
+      });
+    }
+
+    function renderGraph(data) {
+      const container = document.getElementById("graph");
+      graphSnapshot.nodes = data.nodes;
+      graphSnapshot.edges = data.edges.map((e, i) => ({
+        ...e,
+        id: e.id || `edge-${i}-${e.from}-${e.to}`,
+      }));
+
+      nodeDataset = new vis.DataSet(prepNodes(graphSnapshot.nodes));
+      edgeDataset = new vis.DataSet(prepEdges(graphSnapshot.edges));
+
+      if (network) network.destroy();
+      network = new vis.Network(container, { nodes: nodeDataset, edges: edgeDataset }, networkOptions);
+      bindNetworkEvents();
+      renderStats(data.stats);
+
+      const tbody = document.querySelector("#rules-table tbody");
+      tbody.innerHTML = "";
+      data.nodes.filter(n => ["NORM", "ADVICE", "ALERT"].includes(n.group)).forEach(n => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><span class="badge badge-${n.group}">${n.group}</span></td>
+          <td>${(n.label || "").split("\n")[0]}</td>
+          <td>${(n.title || n.label || "").split("\n")[0]}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderOverview(data) {
+      overview = data;
+      buildGraphSelect(data.graph_views || []);
+      document.getElementById("plot-select").innerHTML = data.plots.map(p =>
+        `<option value="${p.plot_id}">${p.plot_name || p.plot_id}</option>`).join("");
+      document.querySelector("#catalog-table tbody").innerHTML = data.catalog.map(c =>
+        `<tr><td>${USE_LABELS[c.crop_id] || c.crop_id}</td><td>${c.table_name}</td><td>${c.status}</td></tr>`).join("");
+      document.querySelector("#decisions-table tbody").innerHTML = (data.recent_decisions || []).map(d => {
+        const t = d.event_ts ? new Date(d.event_ts).toLocaleString("zh-CN") : "-";
+        return `<tr><td>${t}</td><td><span class="badge badge-${d.event_type}">${d.event_type}</span></td><td>${d.plot_id}</td></tr>`;
+      }).join("");
+      showPlotMetrics(data.plots[0]);
+    }
+
+    function showPlotMetrics(plot) {
+      if (!plot) return;
+      document.getElementById("metrics").innerHTML = `
+        <div class="metric"><span>地块</span><strong>${plot.plot_name || plot.plot_id}</strong></div>
+        <div class="metric"><span>用途</span><strong>${USE_LABELS[plot.crop_id] || plot.crop_id}</strong></div>
+        <div class="metric"><span>阶段</span><strong>${plot.current_stage || "-"}</strong></div>
+        <div class="metric"><span>土壤湿度</span><strong>${plot.soil_moisture ?? "-"} %</strong></div>
+        <div class="metric"><span>土壤温度</span><strong>${plot.soil_temp ?? "-"} °C</strong></div>
+        <div class="metric"><span>观测时间</span><strong>${plot.observed_at ? new Date(plot.observed_at).toLocaleString("zh-CN") : "-"}</strong></div>
+      `;
+    }
+
+    async function loadGraph(rootId) {
+      resetFocus();
+      const data = await api(`/v1/graph/${encodeURIComponent(rootId)}`);
+      if (data.error) throw new Error(JSON.stringify(data.error));
+      renderGraph(data);
+    }
+
+    async function runMatch() {
+      const plotId = document.getElementById("plot-select").value;
+      const box = document.getElementById("match-result");
+      box.textContent = "匹配中…";
+      try {
+        const res = await api(`/v1/advice/match/${encodeURIComponent(plotId)}`);
+        const action = res.primary_action || {};
+        const isAlert = (res.matched?.ALERT || []).length > 0;
+        box.className = "result-box" + (isAlert ? " alert" : "");
+        box.textContent = [
+          `事件: ${res.event_id || "无"}`,
+          `阶段: ${res.stage_code}`,
+          `类型: ${isAlert ? "ALERT" : res.matched?.ADVICE?.length ? "ADVICE" : "NORM"}`,
+          "",
+          action.human_hint || res.llm_hint,
+          "",
+          "命中规则:",
+          JSON.stringify(res.matched, null, 2),
+        ].join("\n");
+        await refreshOverview();
+      } catch (e) {
+        box.textContent = "错误: " + e.message;
+      }
+    }
+
+    async function refreshOverview() {
+      renderOverview(await api("/v1/overview"));
+    }
+
+    document.getElementById("btn-fit").addEventListener("click", () => {
+      network?.fit({ animation: { duration: 350, easingFunction: "easeInOutQuad" }, padding: 28 });
+    });
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      const scale = network?.getScale() || 1;
+      network?.moveTo({ scale: scale * 1.25, animation: { duration: 200, easingFunction: "easeInOutQuad" } });
+    });
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      const scale = network?.getScale() || 1;
+      network?.moveTo({ scale: scale * 0.8, animation: { duration: 200, easingFunction: "easeInOutQuad" } });
+    });
+
+    async function init() {
+      await refreshOverview();
+      const sel = document.getElementById("graph-select");
+      await loadGraph(sel.value || "CORN");
+      sel.addEventListener("change", e => loadGraph(e.target.value));
+      document.getElementById("plot-select").addEventListener("change", e => {
+        showPlotMetrics(overview.plots.find(p => p.plot_id === e.target.value));
+      });
+      document.getElementById("btn-match").addEventListener("click", runMatch);
+      document.getElementById("btn-refresh").addEventListener("click", async () => {
+        await refreshOverview();
+        await loadGraph(document.getElementById("graph-select").value || "CORN");
+      });
+    }
+
+    init().catch(err => {
+      document.getElementById("match-result").textContent = "加载失败: " + err.message;
+    });
+  </script>
+</body>
+</html>

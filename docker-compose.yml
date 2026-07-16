@@ -1,0 +1,252 @@
+# Purpose: one shared Postgres for all apps; HTTP services on compose network.
+# Module: deploy
+# Public: `docker compose up` — apps talk to hostname `db` only.
+
+name: ${COMPOSE_PROJECT_NAME:-n17}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - ${DATA_ROOT}/postgres:/var/lib/postgresql/data
+    # Optional host mapping for local GUI tools; app containers must still use host `db`
+    ports:
+      - "${HOST_DB_PORT}:${POSTGRES_PORT}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Versioned DDL + one-time seeds into the shared db (ledger in agri_meta.*)
+  agri-schema:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGHOST: db
+      PGPORT: ${POSTGRES_PORT}
+      AGRI_APPLY_SEED: ${AGRI_APPLY_SEED:-1}
+      MIG_DIR: /migrations
+      SEED_DIR: /seed
+    volumes:
+      - ./apps/agri-kg/db/migrations:/migrations:ro
+      - ./apps/agri-kg/db/seed:/seed:ro
+      - ./deploy/postgres/apply-agri-schema.sh:/apply.sh:ro
+    entrypoint: ["sh", "/apply.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+      target: dev
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      APP_ENV: ${APP_ENV}
+      LOG_LEVEL: ${LOG_LEVEL}
+      API_PORT: ${API_PORT}
+      BIND_HOST: ${BIND_HOST}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:${POSTGRES_PORT}/${POSTGRES_DB}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY}
+      DASHSCOPE_BASE_URL: ${DASHSCOPE_BASE_URL}
+      DASHSCOPE_MODEL: ${DASHSCOPE_MODEL}
+      QIANWEN_API_KEY: ${QIANWEN_API_KEY}
+      OSS_AK: ${OSS_AK}
+      OSS_SK: ${OSS_SK}
+      OSS_BUCKET: ${OSS_BUCKET}
+      OSS_ENDPOINT: ${OSS_ENDPOINT}
+      WASTE_SYNC_TOKEN: ${WASTE_SYNC_TOKEN}
+    volumes:
+      - ./apps/api/app:/app/app
+      - ./apps/api/pyproject.toml:/app/pyproject.toml:ro
+      - ./apps/api/uv.lock:/app/uv.lock:ro
+    ports:
+      - "${HOST_API_PORT}:${API_PORT}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      target: dev
+    restart: unless-stopped
+    environment:
+      BIND_HOST: ${BIND_HOST}
+      WEB_PORT: ${WEB_PORT}
+      VITE_PUBLIC_API_BASE_URL: ${VITE_PUBLIC_API_BASE_URL}
+      VITE_PUBLIC_AGRI_API_BASE_URL: ${VITE_PUBLIC_AGRI_API_BASE_URL}
+      VITE_AGRI_PROXY_TARGET: ${VITE_AGRI_PROXY_TARGET:-http://agri-api:8080}
+      VITE_PUBLIC_PLIB_API_BASE_URL: ${VITE_PUBLIC_PLIB_API_BASE_URL}
+      VITE_PLIB_PROXY_TARGET: ${VITE_PLIB_PROXY_TARGET:-http://plib-api:8090}
+      VITE_PUBLIC_FLOW_API_BASE_URL: ${VITE_PUBLIC_FLOW_API_BASE_URL}
+      VITE_FLOW_PROXY_TARGET: ${VITE_FLOW_PROXY_TARGET:-http://flow-api:8091}
+      VITE_PUBLIC_DRONE_REPORT_URL: ${VITE_PUBLIC_DRONE_REPORT_URL:-https://test-picture.zfumf.com/}
+      VITE_PUBLIC_DATA_MGR_URL: ${VITE_PUBLIC_DATA_MGR_URL:-https://test-datamgr.zfumf.com/login}
+      VITE_PUBLIC_PLANT_LAB_URL: ${VITE_PUBLIC_PLANT_LAB_URL:-https://test-lab.zfumf.com/education/}
+    volumes:
+      # Mount sources only so image node_modules stay intact
+      - ./apps/web/src:/app/src
+      - ./apps/web/index.html:/app/index.html
+      - ./apps/web/vite.config.ts:/app/vite.config.ts
+      - ./apps/web/tsconfig.json:/app/tsconfig.json
+      - ./apps/web/tsconfig.app.json:/app/tsconfig.app.json
+      - ./apps/web/tsconfig.node.json:/app/tsconfig.node.json
+      - ./apps/web/package.json:/app/package.json
+    ports:
+      - "${HOST_WEB_PORT}:${WEB_PORT}"
+    depends_on:
+      - api
+      - agri-api
+      - plib-api
+      - flow-api
+
+  agri-api:
+    build:
+      context: ./apps/agri-kg/api
+      dockerfile: Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple/}
+    restart: unless-stopped
+    environment:
+      BIND_HOST: ${BIND_HOST}
+      API_PORT: ${AGRI_API_PORT}
+      # Same shared Postgres as every other app
+      POSTGRES_HOST: db
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      WEB_PUBLIC_BASE_URL: ${WEB_PUBLIC_BASE_URL}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    volumes:
+      - ./apps/agri-kg/api:/app
+    ports:
+      - "${HOST_AGRI_API_PORT}:${AGRI_API_PORT}"
+    depends_on:
+      db:
+        condition: service_healthy
+      agri-schema:
+        condition: service_completed_successfully
+
+  # Prompt Library: DDL once + content upsert from apps/prompt-library/content
+  plib-schema:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.plib-schema
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple/}
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGHOST: db
+      PGPORT: ${POSTGRES_PORT}
+      PLIB_CONTENT_DIR: /content
+      MIG_DIR: /migrations
+      SEED_PY: /seed/seed_from_content.py
+    volumes:
+      - ./apps/prompt-library/db/migrations:/migrations:ro
+      - ./apps/prompt-library/content:/content:ro
+      - ./apps/prompt-library/db/seed_from_content.py:/seed/seed_from_content.py:ro
+      - ./deploy/postgres/apply-plib-schema.sh:/apply.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  plib-api:
+    build:
+      context: ./apps/prompt-library/api
+      dockerfile: Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple/}
+    restart: unless-stopped
+    environment:
+      BIND_HOST: ${BIND_HOST}
+      API_PORT: ${PLIB_API_PORT}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    volumes:
+      - ./apps/prompt-library/api:/app
+    ports:
+      - "${HOST_PLIB_API_PORT}:${PLIB_API_PORT}"
+    depends_on:
+      db:
+        condition: service_healthy
+      plib-schema:
+        condition: service_completed_successfully
+
+  # Task Center flow: DDL + demo closed-loop seed
+  # After agri-schema: S007 mirrors agri_meta.plot_link into tc.plot.meta
+  flow-schema:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGHOST: db
+      PGPORT: ${POSTGRES_PORT}
+      FLOW_APPLY_SEED: ${FLOW_APPLY_SEED:-1}
+      MIG_DIR: /migrations
+      SEED_DIR: /seed
+    volumes:
+      - ./apps/task-center/db/migrations:/migrations:ro
+      - ./apps/task-center/db/seed:/seed:ro
+      - ./deploy/postgres/apply-flow-schema.sh:/apply.sh:ro
+    entrypoint: ["sh", "/apply.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+      agri-schema:
+        condition: service_completed_successfully
+
+  flow-api:
+    build:
+      context: ./apps/task-center/api
+      dockerfile: Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple/}
+    restart: unless-stopped
+    environment:
+      BIND_HOST: ${BIND_HOST}
+      API_PORT: ${FLOW_API_PORT}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    volumes:
+      - ./apps/task-center/api:/app
+    ports:
+      - "${HOST_FLOW_API_PORT}:${FLOW_API_PORT}"
+    depends_on:
+      db:
+        condition: service_healthy
+      flow-schema:
+        condition: service_completed_successfully

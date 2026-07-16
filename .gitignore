@@ -1,0 +1,41 @@
+# Purpose: ignore local env, secrets, deps, build artifacts, and opaque data dirs.
+# Module: repo root
+# Public: none — safe for a public GitHub portfolio (no keys / real credentials)
+
+# Env & local config (values never in git)
+.env
+.env.*
+!.env.example
+!**/.env.example
+.data/
+docs/CONFIG.md
+docs/**/*.local.md
+*.local.md
+
+# Decrypt / OCI / deploy secrets (Gitea/server only)
+**/secrets/
+**/*.key
+**/*.pem
+!**/*.key.example
+!**/*.pem.example
+
+# Editor / local tooling
+.cursor/
+.backup/
+.vscode/
+.idea/
+
+# Python / Node
+**/__pycache__/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.venv/
+**/node_modules/
+**/dist/
+**/.pnpm-store/
+*.pyc
+.DS_Store
+*.egg-info/
+.coverage
+htmlcov/

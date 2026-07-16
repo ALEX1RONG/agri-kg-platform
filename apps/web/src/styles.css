@@ -1,0 +1,293 @@
+/* Purpose: global n17 cosmic shell — shared tokens for home / agri / prompt library.
+ * Module: apps.web
+ * Public: :root tokens, .shell*, .app-link*, .n17-nav
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap");
+
+:root {
+  color-scheme: dark;
+  --bg0: #02040a;
+  --ink: #e8eef4;
+  --muted: #8b9aab;
+  --line: rgba(120, 145, 170, 0.18);
+  --accent: #3dbea3;
+  --accent-strong: #56d4b8;
+  --accent-soft: rgba(61, 190, 163, 0.16);
+  --accent-2: #5eb0ff;
+  --accent-2-soft: rgba(94, 176, 255, 0.14);
+  --danger: #f07178;
+  --surface: rgba(15, 22, 32, 0.55);
+  --surface-2: rgba(21, 30, 42, 0.62);
+  --glow-rim: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --glow-soft:
+    0 0 0 1px rgba(255, 255, 255, 0.055),
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 10px 36px rgba(255, 255, 255, 0.035),
+    0 2px 10px rgba(0, 0, 0, 0.35);
+  --glow-soft-hover:
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    0 14px 40px rgba(255, 255, 255, 0.045),
+    0 2px 12px rgba(0, 0, 0, 0.38);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: "Manrope", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg0);
+  color: var(--ink);
+}
+
+/* ——— Home ——— */
+
+.shell {
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  justify-items: stretch;
+  gap: 1.25rem;
+  padding: clamp(1.5rem, 5vw, 3.5rem);
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.shell-card {
+  padding: 1.75rem 1.8rem 1.85rem;
+  border-radius: 18px;
+  background: linear-gradient(
+    160deg,
+    rgba(22, 32, 48, 0.58) 0%,
+    rgba(12, 18, 28, 0.44) 100%
+  );
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  box-shadow: var(--glow-soft);
+}
+
+.brand {
+  margin: 0;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: 700;
+  color: rgba(232, 238, 247, 0.94);
+  text-shadow: 0 0 28px rgba(255, 255, 255, 0.12);
+}
+
+.shell-lede {
+  margin: 0.55rem 0 0;
+  font-weight: 500;
+  font-size: clamp(0.95rem, 2vw, 1.05rem);
+  color: var(--muted);
+  letter-spacing: 0.01em;
+  line-height: 1.45;
+  max-width: 32ch;
+  text-wrap: pretty;
+}
+
+.shell-meta {
+  margin: 0.85rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.shell-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.shell-pill[data-ok="true"] {
+  border-color: rgba(61, 190, 163, 0.35);
+  color: var(--accent-strong);
+}
+
+.shell-pill[data-ok="false"] {
+  border-color: rgba(240, 113, 120, 0.4);
+  color: #f9a8ae;
+}
+
+.shell-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.85;
+}
+
+.error {
+  margin: 0.5rem 0 0;
+  color: var(--danger);
+  font-size: 0.84rem;
+}
+
+.app-links {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 1.35rem;
+}
+
+.app-link {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  color: var(--ink);
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow: var(--glow-rim), 0 6px 20px rgba(255, 255, 255, 0.02);
+  transition:
+    box-shadow 0.28s var(--ease-out),
+    background 0.28s var(--ease-out),
+    transform 0.28s var(--ease-out);
+}
+
+.app-link:hover {
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: var(--glow-soft-hover);
+  transform: translateY(-2px);
+}
+
+.app-link-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+}
+
+.app-link[data-tone="blue"] .app-link-kicker {
+  color: var(--accent-2);
+}
+
+.app-link[data-tone="teal"] .app-link-kicker {
+  color: #5ecfc0;
+}
+
+.app-link[data-tone="amber"] .app-link-kicker {
+  color: #e0c27a;
+}
+
+.app-link[data-tone="slate"] .app-link-kicker {
+  color: #9eb0c4;
+}
+
+.app-link[data-tone="lime"] .app-link-kicker {
+  color: #9bc47a;
+}
+
+.app-link-title {
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.app-link-desc {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.4;
+  max-width: 42ch;
+}
+
+/* ——— Shared page chrome (agri + plib) ——— */
+
+.n17-page-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 28px 14px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(
+    180deg,
+    rgba(18, 28, 40, 0.62) 0%,
+    rgba(10, 16, 24, 0.42) 100%
+  );
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 8px 28px rgba(255, 255, 255, 0.025);
+}
+
+.n17-page-brand h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.n17-page-brand p {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  max-width: 44ch;
+}
+
+.n17-page-nav {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding-bottom: 2px;
+  flex-wrap: wrap;
+}
+
+.n17-page-nav a {
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: color 0.18s var(--ease-out);
+}
+
+.n17-page-nav a:hover {
+  color: var(--accent-strong);
+}
+
+.n17-page-nav a[data-tone="blue"] {
+  color: var(--accent-2);
+}
+
+.n17-page-nav a[data-tone="blue"]:hover {
+  color: #8cc8ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-link {
+    transition: none;
+  }
+
+  .app-link:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .n17-page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px 16px 12px;
+  }
+}

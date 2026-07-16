@@ -1,0 +1,23 @@
+# Purpose: Caddy HTTPS site snippet for n17 agri screen on test host.
+# Module: deploy.screen
+# Public: append into /data/compose/zfmf/Caddyfile then reload zfmf-caddy
+#
+# Prerequisites:
+#   1. DNS A record: test-agri.zfumf.com → 8.147.62.254
+#   2. Stack published on host port HOST_WEB_PORT (default 48900)
+#   3. reload: docker exec zfmf-caddy caddy reload --config /etc/caddy/Caddyfile
+
+# =============================================
+# n17 农业知识图谱大屏 (ai_native_screen)
+# https://test-agri.zfumf.com → 宿主机 48900
+# =============================================
+test-agri.zfumf.com {
+    reverse_proxy 172.17.0.1:48900 {
+        flush_interval -1
+        transport http {
+            read_timeout 300s
+            write_timeout 300s
+        }
+    }
+    encode gzip
+}

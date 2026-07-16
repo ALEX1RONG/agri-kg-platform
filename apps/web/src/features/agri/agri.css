@@ -1,0 +1,517 @@
+/* Purpose: agri knowledge graph dashboard — deep night console with soft depth.
+ * Module: apps.web.features.agri
+ * Public: agri-* class names
+ * Mood: starfield console — layered charcoal, verdigris accents, not flat plastic
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap");
+
+.agri-page {
+  --bg: transparent;
+  --bg-wash: transparent;
+  --surface: rgba(15, 22, 32, 0.55);
+  --surface-2: rgba(21, 30, 42, 0.62);
+  --ink: #e8eef4;
+  --muted: #8b9aab;
+  --line: rgba(120, 145, 170, 0.18);
+  --primary: #3dbea3;
+  --primary-strong: #56d4b8;
+  --primary-soft: rgba(61, 190, 163, 0.16);
+  --ok: #3dbea3;
+  --ok-soft: rgba(61, 190, 163, 0.12);
+  --bad: #f07178;
+  --bad-soft: rgba(240, 113, 120, 0.12);
+  --warn: #e6b35a;
+  --warn-soft: rgba(230, 179, 90, 0.14);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  color: var(--ink);
+  font-family: "Manrope", "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+
+.agri-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 28px 14px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(
+    180deg,
+    rgba(18, 28, 40, 0.62) 0%,
+    rgba(10, 16, 24, 0.42) 100%
+  );
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 8px 28px rgba(255, 255, 255, 0.025);
+}
+
+.agri-brand h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.agri-brand p {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  max-width: 42ch;
+}
+
+.agri-nav {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding-bottom: 2px;
+}
+
+.agri-nav a {
+  color: var(--primary);
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: color 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.agri-nav a:hover {
+  color: var(--primary-strong);
+}
+
+.agri-match-form {
+  flex: 0 0 auto;
+  padding: 12px 28px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(
+    180deg,
+    rgba(16, 24, 34, 0.58) 0%,
+    rgba(11, 17, 26, 0.48) 100%
+  );
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.035) inset,
+    0 6px 22px rgba(255, 255, 255, 0.02);
+}
+
+.agri-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+}
+
+.agri-ctrl {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.agri-ctrl select,
+.agri-ctrl input {
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: linear-gradient(180deg, rgba(22, 32, 44, 0.95) 0%, rgba(12, 18, 28, 0.98) 100%);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-height: 38px;
+  outline: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.agri-ctrl select {
+  min-width: 108px;
+}
+
+.agri-ctrl-num input {
+  width: 84px;
+}
+
+.agri-ctrl select:focus,
+.agri-ctrl input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.agri-ctrl-divider {
+  width: 1px;
+  height: 38px;
+  margin: 0 4px 0 2px;
+  background: var(--line);
+  align-self: end;
+}
+
+.agri-run {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #041512;
+  background: linear-gradient(165deg, #4ecfb4 0%, #2f9e88 55%, #278476 100%);
+  border-radius: 8px;
+  padding: 0 20px;
+  min-height: 38px;
+  margin-left: auto;
+  align-self: end;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 6px 18px rgba(45, 150, 130, 0.22);
+  transition: background 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+
+.agri-run:hover:not(:disabled) {
+  background: linear-gradient(165deg, #62dbc0 0%, #3dbea3 55%, #2f9e88 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 8px 22px rgba(45, 150, 130, 0.28);
+}
+
+.agri-run:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.agri-run:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.agri-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.agri-main {
+  display: grid;
+  grid-template-columns: 260px 1fr 320px;
+  flex: 1;
+  min-height: 0;
+}
+
+.agri-panel {
+  background: linear-gradient(
+    180deg,
+    rgba(16, 24, 34, 0.62) 0%,
+    rgba(10, 15, 22, 0.55) 100%
+  );
+  border-right: 1px solid var(--line);
+  overflow: auto;
+  padding: 16px 18px;
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.035),
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 12px 40px rgba(255, 255, 255, 0.02);
+}
+
+.agri-panel-right {
+  border-right: none;
+  border-left: 1px solid var(--line);
+}
+
+.agri-panel h2 {
+  margin: 0 0 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.agri-stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.agri-stat {
+  background: linear-gradient(165deg, rgba(24, 36, 48, 0.55) 0%, rgba(14, 20, 30, 0.48) 100%);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 8px;
+  text-align: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 0 0 1px rgba(255, 255, 255, 0.03),
+    0 6px 18px rgba(255, 255, 255, 0.018);
+}
+
+.agri-stat b {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--primary-strong);
+  letter-spacing: -0.02em;
+}
+
+.agri-stat span {
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.agri-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.agri-panel th,
+.agri-panel td {
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.agri-panel th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.agri-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.agri-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.agri-graph-wrap {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  background: rgba(1, 2, 7, 0.4);
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.04),
+    inset 0 0 60px rgba(255, 255, 255, 0.015);
+}
+
+.agri-graph-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.agri-graph-hint {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  font-size: 0.72rem;
+  color: rgba(180, 200, 220, 0.55);
+  z-index: 2;
+  pointer-events: none;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+
+.agri-graph-tools {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 2;
+}
+
+.agri-graph-tools button,
+.agri-graph-shots button {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(28, 40, 54, 0.9) 0%, rgba(14, 20, 30, 0.92) 100%);
+  color: var(--ink);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s;
+}
+
+.agri-graph-tools button:hover,
+.agri-graph-shots button:hover {
+  border-color: rgba(61, 190, 163, 0.5);
+  box-shadow: 0 0 16px rgba(61, 190, 163, 0.18);
+}
+
+.agri-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.agri-badge-NORM { background: rgba(61, 190, 163, 0.18); color: #7ee0c8; }
+.agri-badge-ADVICE { background: rgba(230, 179, 90, 0.18); color: #f0d08a; }
+.agri-badge-ALERT { background: rgba(240, 113, 120, 0.18); color: #f9a8ae; }
+.agri-badge-NO_MATCH { background: rgba(80, 95, 110, 0.35); color: #a0adba; }
+
+.agri-result {
+  background: linear-gradient(165deg, rgba(22, 32, 44, 0.55) 0%, rgba(12, 18, 28, 0.5) 100%);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 0 0 1px rgba(255, 255, 255, 0.03),
+    0 8px 24px rgba(255, 255, 255, 0.018);
+}
+
+.agri-result.alert {
+  border-color: rgba(240, 113, 120, 0.4);
+  background: var(--bad-soft);
+}
+
+.agri-fitness {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  margin-bottom: 8px;
+  background: linear-gradient(165deg, rgba(22, 32, 44, 0.9) 0%, rgba(14, 20, 30, 0.95) 100%);
+}
+
+.agri-fitness.ok {
+  border-color: rgba(61, 190, 163, 0.4);
+  background: var(--ok-soft);
+}
+
+.agri-fitness.bad {
+  border-color: rgba(240, 113, 120, 0.4);
+  background: var(--bad-soft);
+}
+
+.agri-fitness strong {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.agri-summary {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.agri-muted {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.agri-norm-list,
+.agri-task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.agri-norm-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.78rem;
+}
+
+.agri-norm-list span {
+  color: var(--muted);
+}
+
+.agri-task-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.agri-task-title {
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.agri-task-meta {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.agri-task-body {
+  margin-top: 6px;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: #c5d0db;
+  white-space: pre-wrap;
+}
+
+.agri-error,
+.agri-loading {
+  margin: 0;
+  padding: 10px 28px;
+  font-size: 0.84rem;
+}
+
+.agri-error {
+  color: #f9a8ae;
+  background: var(--bad-soft);
+}
+
+.agri-loading {
+  color: var(--muted);
+  background: var(--surface);
+}
+
+@media (max-width: 1100px) {
+  .agri-main {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 52vh auto;
+    height: auto;
+  }
+
+  .agri-panel,
+  .agri-panel-right {
+    border: none;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .agri-header,
+  .agri-match-form {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
